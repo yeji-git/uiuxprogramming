@@ -1,9 +1,27 @@
 const SITE_NAME = "게임 수집가";
 
-// 1. 메뉴 현재 상태 및 브라우저 탭 제목 동기화 (11주차)
+function createText(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+// 1. 반응형 탐색 & 현재 위치(aria-current="location") & 탭 제목 동기화
 const navLinks = [...document.querySelectorAll(".main-nav a")];
 const menuToggle = document.querySelector("#menuToggle");
 const mainNav = document.querySelector("#mainNav");
+
+function setMenuOpen(open, restoreFocus = false) {
+  if (!mainNav || !menuToggle) return;
+  mainNav.classList.toggle("is-open", open);
+  menuToggle.textContent = open ? "메뉴 닫기" : "메뉴 열기";
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+  if (!open && restoreFocus) {
+    menuToggle.focus();
+  }
+}
 
 function updateCurrentNav(activeLink) {
   const matched =
@@ -12,15 +30,17 @@ function updateCurrentNav(activeLink) {
     navLinks[0];
 
   navLinks.forEach((link) => {
-    if (link === matched) {
-      link.setAttribute("aria-current", "page");
+    const isCurrent = link === matched;
+    link.classList.toggle("is-current", isCurrent);
+    if (isCurrent) {
+      link.setAttribute("aria-current", "location");
     } else {
       link.removeAttribute("aria-current");
     }
   });
 
   const currentLink = document.querySelector(
-    '.main-nav a[aria-current="page"]',
+    '.main-nav a[aria-current="location"]',
   );
   const pageName = currentLink ? currentLink.textContent.trim() : "홈";
   document.title = `${pageName} | ${SITE_NAME}`;
@@ -29,42 +49,29 @@ function updateCurrentNav(activeLink) {
 navLinks.forEach((link) => {
   link.addEventListener("click", () => {
     updateCurrentNav(link);
-    if (mainNav && mainNav.classList.contains("is-open")) {
-      mainNav.classList.remove("is-open");
-      if (menuToggle) {
-        menuToggle.textContent = "메뉴 열기";
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "메뉴 열기");
-      }
+    if (mainNav?.classList.contains("is-open")) {
+      setMenuOpen(false, false);
     }
   });
 });
 
-window.addEventListener("hashchange", () => updateCurrentNav());
-updateCurrentNav();
-
-// 2. 모바일 메뉴 토글 및 Escape 닫기 + 초점 복귀 (11주차)
 if (menuToggle && mainNav) {
   menuToggle.addEventListener("click", () => {
-    const isOpen = mainNav.classList.toggle("is-open");
-    menuToggle.textContent = isOpen ? "메뉴 닫기" : "메뉴 열기";
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
-    menuToggle.setAttribute("aria-label", isOpen ? "메뉴 닫기" : "메뉴 열기");
+    const nextOpen = !mainNav.classList.contains("is-open");
+    setMenuOpen(nextOpen, false);
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !mainNav.classList.contains("is-open"))
       return;
-
-    mainNav.classList.remove("is-open");
-    menuToggle.textContent = "메뉴 열기";
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "메뉴 열기");
-    menuToggle.focus();
+    setMenuOpen(false, true);
   });
 }
 
-// 3. 오늘의 추천 폼
+window.addEventListener("hashchange", () => updateCurrentNav());
+updateCurrentNav();
+
+// 2. 오늘의 추천 폼
 const recommendForm = document.querySelector(".recommend-form");
 const recommendResult = document.querySelector("#recommendResult");
 
@@ -74,12 +81,22 @@ const genreRecommendations = {
   simulation: "스타듀 밸리, 데이브 더 다이버",
 };
 
+const sessionLabels = {
+  short: "30분 가볍게",
+  medium: "1~2시간 집중",
+  long: "주말 몰입",
+};
+
 if (recommendForm && recommendResult) {
   recommendForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const checked = [
       ...recommendForm.querySelectorAll('input[name="genre"]:checked'),
     ];
+    const sessionInput = recommendForm.querySelector(
+      'input[name="session"]:checked',
+    );
+    const sessionText = sessionLabels[sessionInput?.value || "medium"];
 
     if (checked.length === 0) {
       recommendResult.textContent =
@@ -92,91 +109,183 @@ if (recommendForm && recommendResult) {
       .filter(Boolean)
       .join(", ");
 
-    recommendResult.textContent = `선택하신 장르 추천작: ${picked}`;
+    recommendResult.textContent = `[${sessionText}] 추천작: ${picked}`;
   });
 }
 
-// 4. 서재 통계 갱신 및 상태 변경 / 필터 / 빈 상태 (11주차)
-const totalGamesCountEl = document.querySelector("#totalGamesCount");
-const playingGamesCountEl = document.querySelector("#playingGamesCount");
-const completedGamesCountEl = document.querySelector("#completedGamesCount");
+// 3. 저장된 게임 데이터, 카드 생성 함수(createGameCard), 필터 및 상태 전환
+const libraryList = document.querySelector("#libraryList");
 const libraryMessage = document.querySelector("#libraryMessage");
-const featuresList = document.querySelector(".features-list");
 const filterButtons = [...document.querySelectorAll(".filter-button")];
 const emptyLibraryState = document.querySelector("#emptyLibraryState");
 const emptyLibraryText = document.querySelector("#emptyLibraryText");
 const emptyLibraryAction = document.querySelector("#emptyLibraryAction");
 
-let totalGameCount = 124;
-let playingGameCount = 5;
-let completedGameCount = 42;
+const totalGamesCountEl = document.querySelector("#totalGamesCount");
+const playingGamesCountEl = document.querySelector("#playingGamesCount");
+const completedGamesCountEl = document.querySelector("#completedGamesCount");
+
+let baseTotalGames = 124;
+let basePlayingCount = 5;
+let baseCompletedCount = 42;
 let currentFilter = "all";
 
+let games = [
+  {
+    id: "game-stardew",
+    title: "스타듀 밸리",
+    genre: "시뮬레이션 / 인디",
+    cancelled: false,
+    createdAt: "2026-09-12T10:00:00.000Z",
+  },
+  {
+    id: "game-hades",
+    title: "하데스",
+    genre: "액션 / 로그라이크",
+    cancelled: true,
+    createdAt: "2026-08-24T14:30:00.000Z",
+  },
+  {
+    id: "game-bg3",
+    title: "발더스 게이트 3",
+    genre: "RPG",
+    cancelled: false,
+    createdAt: "2026-10-02T09:15:00.000Z",
+  },
+];
+
 function syncStatsDisplay() {
-  if (totalGamesCountEl) totalGamesCountEl.textContent = `${totalGameCount}개`;
-  if (playingGamesCountEl)
-    playingGamesCountEl.textContent = `${playingGameCount}개`;
-  if (completedGamesCountEl)
-    completedGamesCountEl.textContent = `${completedGameCount}개`;
+  const addedCount = games.length - 3;
+  const activeCount = games.filter((g) => !g.cancelled).length;
+  const cancelledCount = games.filter((g) => g.cancelled).length;
+
+  if (totalGamesCountEl) {
+    totalGamesCountEl.textContent = `${baseTotalGames + Math.max(0, addedCount)}개`;
+  }
+  if (playingGamesCountEl) {
+    playingGamesCountEl.textContent = `${Math.max(0, basePlayingCount + activeCount - 2)}개`;
+  }
+  if (completedGamesCountEl) {
+    completedGamesCountEl.textContent = `${Math.max(0, baseCompletedCount + cancelledCount - 1)}개`;
+  }
 }
 
-function getAllCards() {
-  return [...document.querySelectorAll(".features-list .feature-card")];
-}
-
-function getVisibleCards() {
-  return getAllCards().filter((card) => {
-    const status =
-      card.dataset.status ||
-      (card.classList.contains("is-completed") ? "completed" : "playing");
-    if (currentFilter === "all") return true;
-    return status === currentFilter;
+function getVisibleGames() {
+  return games.filter((game) => {
+    if (currentFilter === "playing") return !game.cancelled;
+    if (currentFilter === "completed") return game.cancelled;
+    return true;
   });
 }
 
-function renderLibraryFilter() {
-  const cards = getAllCards();
-  let visibleCount = 0;
+function createGameCard(game) {
+  const card = document.createElement("li");
+  card.className = game.cancelled ? "plan-card is-cancelled" : "plan-card";
+  card.dataset.id = game.id;
 
-  cards.forEach((card) => {
-    const status =
-      card.dataset.status ||
-      (card.classList.contains("is-completed") ? "completed" : "playing");
-    const matches = currentFilter === "all" || status === currentFilter;
-    card.hidden = !matches;
-    if (matches) visibleCount += 1;
+  const top = createText("div", "plan-card-top");
+  const stateBadge = createText(
+    "span",
+    "plan-state",
+    game.cancelled ? "완결 · 보관됨" : "플레이 중",
+  );
+  top.append(stateBadge);
+
+  const date = new Date(game.createdAt);
+  if (!Number.isNaN(date.getTime())) {
+    const formattedDate = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(date);
+    const timeEl = createText("time", "plan-date", formattedDate);
+    timeEl.dateTime = date.toISOString();
+    top.append(timeEl);
+  }
+
+  const icon = createText("span", "plan-card-icon", game.cancelled ? "✓" : "▶");
+  icon.setAttribute("aria-hidden", "true");
+
+  const titleEl = createText("h3", "plan-title", game.title);
+  const metaEl = createText(
+    "p",
+    "plan-meta",
+    `장르: ${game.genre} · 상태: ${game.cancelled ? "완결" : "플레이 중"}`,
+  );
+
+  const actions = createText("div", "plan-actions");
+
+  const toggleButton = createText(
+    "button",
+    "button button-primary",
+    game.cancelled ? "플레이 중으로 되돌리기" : "완결로 변경",
+  );
+  toggleButton.type = "button";
+  toggleButton.dataset.action = "toggle";
+  toggleButton.dataset.id = game.id;
+  toggleButton.setAttribute(
+    "aria-label",
+    `${game.title} 상태를 ${game.cancelled ? "플레이 중" : "완결"}으로 변경`,
+  );
+
+  const removeButton = createText(
+    "button",
+    "button button-text",
+    "목록에서 제거",
+  );
+  removeButton.type = "button";
+  removeButton.dataset.action = "remove";
+  removeButton.dataset.id = game.id;
+  removeButton.setAttribute("aria-label", `${game.title} 서재 목록에서 제거`);
+
+  actions.append(toggleButton, removeButton);
+  card.append(top, icon, titleEl, metaEl, actions);
+  return card;
+}
+
+function renderGames(customStatusMessage) {
+  if (!libraryList) return;
+  libraryList.innerHTML = "";
+
+  const visibleGames = getVisibleGames();
+  visibleGames.forEach((game) => {
+    libraryList.append(createGameCard(game));
   });
 
-  const activeFilterBtn =
+  const activeBtn =
     filterButtons.find((btn) => btn.dataset.filter === currentFilter) ||
     filterButtons[0];
-  const filterName = activeFilterBtn
-    ? activeFilterBtn.textContent.trim()
-    : "전체";
+  const filterName = activeBtn ? activeBtn.textContent.trim() : "전체";
 
-  if (visibleCount === 0) {
+  if (visibleGames.length === 0) {
     if (emptyLibraryState) {
       emptyLibraryState.hidden = false;
-      emptyLibraryText.textContent = `${filterName} 상태의 게임이 없습니다.`;
+      emptyLibraryText.textContent = `'${filterName}' 조건에 맞는 게임 카드가 없습니다.`;
       if (currentFilter !== "all") {
         emptyLibraryAction.textContent = "전체 보기";
         emptyLibraryAction.href = "#library";
       } else {
-        emptyLibraryAction.textContent = "게임 추가하러 가기";
+        emptyLibraryAction.textContent = "새 게임 추가하러 가기";
         emptyLibraryAction.href = "#add-game-section";
       }
     }
     if (libraryMessage) {
-      libraryMessage.textContent = `${filterName} 게임이 없습니다. 다른 필터를 선택하거나 전체 보기를 눌러 보세요.`;
+      libraryMessage.textContent =
+        customStatusMessage ||
+        `${filterName} 게임이 없습니다. '전체 보기'를 누르거나 다른 필터를 선택해 보세요.`;
     }
   } else {
     if (emptyLibraryState) {
       emptyLibraryState.hidden = true;
     }
     if (libraryMessage) {
-      libraryMessage.textContent = `${filterName} 게임 ${visibleCount}개가 표시됩니다.`;
+      libraryMessage.textContent =
+        customStatusMessage ||
+        `${filterName} 게임 ${visibleGames.length}개가 표시됩니다.`;
     }
   }
+
+  syncStatsDisplay();
 }
 
 filterButtons.forEach((button) => {
@@ -189,7 +298,7 @@ filterButtons.forEach((button) => {
       btn.setAttribute("aria-pressed", String(selected));
     });
 
-    renderLibraryFilter();
+    renderGames();
   });
 });
 
@@ -207,68 +316,70 @@ if (emptyLibraryAction) {
   });
 }
 
-function handleStatusChange(event) {
-  const button = event.currentTarget;
-  const card = button.closest(".feature-card");
-  if (!card) return;
+if (libraryList) {
+  libraryList.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
 
-  const statusTextSpan = card.querySelector(".status-text");
-  const gameTitle = card.querySelector("h3").textContent.trim();
-  const isCompleted = card.classList.toggle("is-completed");
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+    const targetIndex = games.findIndex((item) => item.id === id);
+    if (targetIndex === -1) return;
 
-  const visibleBefore = getVisibleCards();
-  const currentIndex = visibleBefore.indexOf(card);
+    const visibleBefore = getVisibleGames();
+    const visibleIndex = visibleBefore.findIndex((item) => item.id === id);
+    const targetGame = games[targetIndex];
 
-  if (isCompleted) {
-    card.dataset.status = "completed";
-    statusTextSpan.textContent = "완결";
-    button.textContent = "상태 변경 (플레이 중)";
-    button.setAttribute("aria-label", `${gameTitle} 상태를 플레이 중으로 변경`);
-    playingGameCount = Math.max(0, playingGameCount - 1);
-    completedGameCount += 1;
-    syncStatsDisplay();
-    if (libraryMessage) {
-      libraryMessage.textContent = `'${gameTitle}' 게임이 [완결] 상태로 업데이트되었습니다.`;
+    let statusText = "";
+
+    if (action === "toggle") {
+      targetGame.cancelled = !targetGame.cancelled;
+      statusText = targetGame.cancelled
+        ? `'${targetGame.title}' 게임이 [완결] 상태로 변경되었습니다.`
+        : `'${targetGame.title}' 게임이 [플레이 중] 상태로 변경되었습니다.`;
+    } else if (action === "remove") {
+      games.splice(targetIndex, 1);
+      statusText = `'${targetGame.title}' 게임이 서재 목록에서 제거되었습니다.`;
+    } else {
+      return;
     }
-  } else {
-    card.dataset.status = "playing";
-    statusTextSpan.textContent = "플레이 중";
-    button.textContent = "상태 변경 (완결)";
-    button.setAttribute("aria-label", `${gameTitle} 상태를 완결로 변경`);
-    completedGameCount = Math.max(0, completedGameCount - 1);
-    playingGameCount += 1;
-    syncStatsDisplay();
-    if (libraryMessage) {
-      libraryMessage.textContent = `'${gameTitle}' 게임이 [플레이 중] 상태로 변경되었습니다.`;
+
+    renderGames(statusText);
+
+    const visibleAfter = getVisibleGames();
+    const stillInList =
+      action === "toggle" && visibleAfter.some((item) => item.id === id);
+    let nextFocusEl = null;
+
+    if (stillInList) {
+      const cardEl = libraryList.querySelector(`[data-id="${id}"]`);
+      nextFocusEl =
+        cardEl?.querySelector(`button[data-action="${action}"]`) || null;
+    } else {
+      const fallbackItem =
+        visibleAfter[visibleIndex] ||
+        visibleAfter[visibleIndex - 1] ||
+        visibleAfter[0];
+      if (fallbackItem) {
+        const fallbackCard = libraryList.querySelector(
+          `[data-id="${fallbackItem.id}"]`,
+        );
+        nextFocusEl = fallbackCard?.querySelector("button") || null;
+      }
+      if (!nextFocusEl) {
+        nextFocusEl = document.querySelector(
+          '.filter-button[aria-pressed="true"]',
+        );
+      }
     }
-  }
 
-  renderLibraryFilter();
-
-  // 현재 필터에서 카드가 사라졌거나 이동했을 때 초점 유지
-  const visibleAfter = getVisibleCards();
-  const stillVisible = !card.hidden;
-  const nextCardButton = stillVisible
-    ? button
-    : (
-        visibleAfter[currentIndex] ||
-        visibleAfter[currentIndex - 1] ||
-        visibleAfter[0]
-      )?.querySelector(".status-btn");
-  const selectedFilter = document.querySelector(
-    '.filter-button[aria-pressed="true"]',
-  );
-
-  (nextCardButton || selectedFilter)?.focus();
+    nextFocusEl?.focus();
+  });
 }
 
-document.querySelectorAll(".status-btn").forEach((button) => {
-  button.addEventListener("click", handleStatusChange);
-});
+renderGames();
 
-renderLibraryFilter();
-
-// 5. 새 게임 직접 추가 + 조건부 장르 입력 + 유효성 검증 + 저장 상태
+// 4. 새 게임 직접 추가 + 조건부 장르 입력 + 유효성 검증
 const addGameForm = document.querySelector("#addGameForm");
 const newGameTitleInput = document.querySelector("#newGameTitle");
 const titleField = document.querySelector("#title-field");
@@ -368,7 +479,7 @@ function wait(ms) {
 }
 
 async function persistNewGame() {
-  await wait(600);
+  await wait(500);
   if (forceSaveFailure) {
     throw new Error("저장 실패 테스트");
   }
@@ -394,25 +505,16 @@ if (addGameForm) {
     try {
       await persistNewGame();
 
-      const newCard = document.createElement("li");
-      newCard.className = "feature-card";
-      newCard.dataset.status = "playing";
-      newCard.innerHTML = `
-        <h3>${gameTitle}</h3>
-        <p>장르: ${finalGenre}</p>
-        <p class="status">상태: <span class="status-text">플레이 중</span></p>
-        <button type="button" class="status-btn" aria-label="${gameTitle} 상태를 완결로 변경">상태 변경 (완결)</button>
-      `;
+      const newGame = {
+        id: `game-${Date.now()}`,
+        title: gameTitle,
+        genre: finalGenre,
+        cancelled: false,
+        createdAt: new Date().toISOString(),
+      };
 
-      const newStatusBtn = newCard.querySelector(".status-btn");
-      newStatusBtn.addEventListener("click", handleStatusChange);
-
-      featuresList.prepend(newCard);
-
-      totalGameCount += 1;
-      playingGameCount += 1;
-      syncStatsDisplay();
-      renderLibraryFilter();
+      games.unshift(newGame);
+      renderGames(`'${gameTitle}' 게임이 서재에 추가되었습니다.`);
 
       setSubmitState(false, "");
       if (addGameMessage) {
@@ -434,7 +536,7 @@ if (addGameForm) {
   });
 }
 
-// 6. 주요 기능 탭 UI
+// 5. 주요 기능 탭 UI
 const tabs = [...document.querySelectorAll(".tab")];
 const panels = [...document.querySelectorAll(".panel")];
 
@@ -469,7 +571,7 @@ tabs.forEach((tab) => {
   });
 });
 
-// 7. 소식 받기 유효성 검사
+// 6. 소식 받기 유효성 검사
 const saveMessage = document.querySelector("#saveMessage");
 const saveButton = document.querySelector("#saveButton");
 const emailInput = document.querySelector("#email");
@@ -498,7 +600,7 @@ if (saveButton && emailInput && saveMessage) {
   });
 }
 
-// 8. 서비스 이용 설정 (테마, 글자 수, 동의, 초기화)
+// 7. 서비스 이용 설정 (테마, 글자 수, 동의, 초기화)
 const themeButton = document.querySelector("#themeButton");
 const userNameInput = document.querySelector("#userName");
 const userNameCount = document.querySelector("#userNameCount");
