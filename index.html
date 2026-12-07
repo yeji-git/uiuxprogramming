@@ -14,7 +14,6 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <!-- 첫 Tab 본문 바로가기 -->
     <a class="skip-link" href="#top">본문 바로가기</a>
 
     <div class="page-shell">
@@ -215,12 +214,24 @@
             </div>
           </section>
 
-          <!-- 3-2. 새 게임 서재 직접 추가 섹션 -->
+          <!-- 3-2. 새 게임 서재 직접 추가 섹션 (13주차 임시 보관·복구 적용) -->
           <section id="add-game-section" class="settings-panel">
             <h2>내 서재에 게임 직접 추가하기</h2>
             <p id="addGameMessage" aria-live="polite">
               새로 플레이하거나 보유한 스팀 게임을 서재에 직접 등록해 보세요.
             </p>
+
+            <div class="draft-notice">
+              <p id="draft-status" role="status" aria-live="polite"></p>
+              <button
+                id="draft-discard"
+                class="button button-secondary"
+                type="button"
+                hidden
+              >
+                처음부터 입력하기
+              </button>
+            </div>
 
             <form id="addGameForm" novalidate aria-busy="false">
               <div class="field" id="title-field">
@@ -262,6 +273,17 @@
                   type="text"
                   placeholder="원하는 장르를 입력하세요"
                   disabled
+                />
+              </div>
+
+              <div class="field">
+                <label for="newGameMemo">플레이 메모 (선택)</label>
+                <input
+                  id="newGameMemo"
+                  name="memo"
+                  type="text"
+                  maxlength="60"
+                  placeholder="예: 주말 코옵용으로 함께 플레이할 게임"
                 />
               </div>
 

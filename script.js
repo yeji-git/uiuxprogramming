@@ -125,9 +125,9 @@ const totalGamesCountEl = document.querySelector("#totalGamesCount");
 const playingGamesCountEl = document.querySelector("#playingGamesCount");
 const completedGamesCountEl = document.querySelector("#completedGamesCount");
 
-let baseTotalGames = 124;
-let basePlayingCount = 5;
-let baseCompletedCount = 42;
+const baseTotalGames = 124;
+const basePlayingCount = 5;
+const baseCompletedCount = 42;
 let currentFilter = "all";
 
 let games = [
@@ -379,7 +379,7 @@ if (libraryList) {
 
 renderGames();
 
-// 4. 새 게임 직접 추가 + 조건부 장르 입력 + 유효성 검증
+// 4. 새 게임 직접 추가 + 13주차 sessionStorage 임시 보관·복구·초기화
 const addGameForm = document.querySelector("#addGameForm");
 const newGameTitleInput = document.querySelector("#newGameTitle");
 const titleField = document.querySelector("#title-field");
@@ -390,12 +390,80 @@ const titleError = document.querySelector("#title-error");
 const genreSelect = document.querySelector("#newGameGenre");
 const customGenreWrapper = document.querySelector("#custom-genre-wrapper");
 const customGenreInput = document.querySelector("#customGenreInput");
+const newGameMemoInput = document.querySelector("#newGameMemo");
 
 const addGameButton = document.querySelector("#addGameButton");
 const submitStatus = document.querySelector("#submit-status");
 const addGameMessage = document.querySelector("#addGameMessage");
 
+const draftKey = "game-collector-draft-v1";
+const draftStatus = document.querySelector("#draft-status");
+const draftDiscard = document.querySelector("#draft-discard");
+
 const forceSaveFailure = new URLSearchParams(location.search).has("save-error");
+let isSubmitting = false;
+
+function getDraftValues() {
+  return {
+    title: newGameTitleInput ? newGameTitleInput.value : "",
+    genre: genreSelect ? genreSelect.value : "액션 / RPG",
+    customGenre: customGenreInput ? customGenreInput.value : "",
+    memo: newGameMemoInput ? newGameMemoInput.value : "",
+  };
+}
+
+function hasDraftInput(draft) {
+  return Boolean(
+    draft.title.trim() ||
+    draft.customGenre.trim() ||
+    draft.memo.trim() ||
+    draft.genre !== "액션 / RPG",
+  );
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+  } catch {
+    // 저장소를 쓸 수 없는 경우 무시
+  }
+  if (draftDiscard) draftDiscard.hidden = true;
+  if (draftStatus) draftStatus.textContent = "";
+}
+
+function saveDraft() {
+  if (!draftStatus) return;
+  const draft = getDraftValues();
+
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    return;
+  }
+
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    const savedMessage = "작성 중인 게임 내용을 현재 탭에 임시 보관했습니다.";
+    if (draftStatus.textContent !== savedMessage) {
+      draftStatus.textContent = savedMessage;
+    }
+    if (draftDiscard) draftDiscard.hidden = false;
+  } catch {
+    draftStatus.textContent =
+      "작성 내용을 임시 보관하지 못했습니다. 새로고침하면 입력값이 사라질 수 있습니다.";
+  }
+}
+
+function readDraft() {
+  try {
+    const raw = sessionStorage.getItem(draftKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function syncCustomGenreField() {
   if (!genreSelect || !customGenreWrapper || !customGenreInput) return;
@@ -405,11 +473,6 @@ function syncCustomGenreField() {
   if (!isCustom) {
     customGenreInput.value = "";
   }
-}
-
-if (genreSelect) {
-  genreSelect.addEventListener("change", syncCustomGenreField);
-  syncCustomGenreField();
 }
 
 function updateTitleExperience() {
@@ -425,6 +488,47 @@ function updateTitleExperience() {
     titleHelp.textContent = enough
       ? "입력 조건을 충족했습니다."
       : "게임 제목을 2자 이상 입력해 주세요.";
+  }
+}
+
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft) return;
+
+  if (newGameTitleInput && typeof draft.title === "string") {
+    newGameTitleInput.value = draft.title.slice(0, 40);
+  }
+
+  const allowedGenres = [
+    "액션 / RPG",
+    "시뮬레이션 / 인디",
+    "로그라이크",
+    "기타(직접 입력)",
+  ];
+  if (genreSelect) {
+    genreSelect.value = allowedGenres.includes(draft.genre)
+      ? draft.genre
+      : "액션 / RPG";
+  }
+
+  syncCustomGenreField();
+
+  if (customGenreInput && genreSelect?.value === "기타(직접 입력)") {
+    customGenreInput.value = String(draft.customGenre || "");
+  }
+
+  if (newGameMemoInput) {
+    newGameMemoInput.value = String(draft.memo || "").slice(0, 60);
+  }
+
+  updateTitleExperience();
+
+  if (draftStatus) {
+    draftStatus.textContent =
+      "임시 보관된 작성 내용을 불러왔습니다. 이어서 입력하거나 등록해 보세요.";
+  }
+  if (draftDiscard) {
+    draftDiscard.hidden = false;
   }
 }
 
@@ -455,6 +559,11 @@ function validateTitle() {
   return true;
 }
 
+if (genreSelect) {
+  genreSelect.addEventListener("change", syncCustomGenreField);
+  syncCustomGenreField();
+}
+
 if (newGameTitleInput) {
   newGameTitleInput.addEventListener("input", () => {
     updateTitleExperience();
@@ -464,10 +573,33 @@ if (newGameTitleInput) {
   });
 }
 
+if (addGameForm) {
+  addGameForm.addEventListener("input", saveDraft);
+  addGameForm.addEventListener("change", saveDraft);
+}
+
+if (draftDiscard) {
+  draftDiscard.addEventListener("click", () => {
+    if (isSubmitting) return;
+    clearDraft();
+    addGameForm?.reset();
+    syncCustomGenreField();
+    clearTitleError();
+    if (submitStatus) submitStatus.textContent = "";
+    if (draftStatus) {
+      draftStatus.textContent =
+        "임시 초안을 지우고 처음부터 다시 입력할 수 있습니다.";
+    }
+    newGameTitleInput?.focus();
+  });
+}
+
 function setSubmitState(loading, message) {
+  isSubmitting = loading;
   if (!addGameForm || !addGameButton || !submitStatus) return;
   addGameForm.setAttribute("aria-busy", String(loading));
   addGameButton.disabled = loading;
+  if (draftDiscard) draftDiscard.disabled = loading;
   addGameButton.textContent = loading
     ? "서재에 등록하는 중…"
     : "서재에 추가하기 →";
@@ -488,6 +620,7 @@ async function persistNewGame() {
 if (addGameForm) {
   addGameForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     if (!validateTitle()) {
       newGameTitleInput.focus();
@@ -500,6 +633,7 @@ if (addGameForm) {
     }
 
     const gameTitle = newGameTitleInput.value.trim();
+    const memoText = newGameMemoInput ? newGameMemoInput.value.trim() : "";
     setSubmitState(true, "새 게임을 서재에 등록하고 있습니다.");
 
     try {
@@ -508,12 +642,13 @@ if (addGameForm) {
       const newGame = {
         id: `game-${Date.now()}`,
         title: gameTitle,
-        genre: finalGenre,
+        genre: memoText ? `${finalGenre} · ${memoText}` : finalGenre,
         cancelled: false,
         createdAt: new Date().toISOString(),
       };
 
       games.unshift(newGame);
+      clearDraft();
       renderGames(`'${gameTitle}' 게임이 서재에 추가되었습니다.`);
 
       setSubmitState(false, "");
@@ -529,12 +664,14 @@ if (addGameForm) {
     } catch {
       setSubmitState(
         false,
-        "저장하지 못했습니다. 입력한 내용은 그대로 두었습니다. 다시 시도해 주세요.",
+        "저장하지 못했습니다. 입력한 내용과 임시 초안은 그대로 두었습니다. 다시 시도해 주세요.",
       );
       addGameButton.focus();
     }
   });
 }
+
+restoreDraft();
 
 // 5. 주요 기능 탭 UI
 const tabs = [...document.querySelectorAll(".tab")];

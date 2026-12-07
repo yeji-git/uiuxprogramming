@@ -488,6 +488,28 @@ legend {
   text-decoration: underline;
 }
 
+/* 13주차 임시 보관 안내 영역 */
+.draft-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.draft-notice p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.draft-notice:has(p:empty) {
+  display: none;
+}
+
 /* 새 게임 추가 폼 및 입력 상태 */
 #add-game-section {
   border: 2px dashed var(--blue);
@@ -726,6 +748,13 @@ body.dark .filter-button[aria-pressed="true"] {
   background: var(--lime);
   color: #08143b;
   border-color: var(--lime);
+}
+
+/* 900px 이하 안내 영역 줄바꿈 */
+@media (max-width: 900px) {
+  .draft-notice {
+    flex-wrap: wrap;
+  }
 }
 
 /* 601~900px 태블릿 접이식 메뉴 */
