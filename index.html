@@ -23,8 +23,7 @@
             <p class="eyebrow">STEAM GAME COLLECTOR</p>
             <a class="brand" href="#recommend">게임 수집가</a>
             <p class="header-description">
-              취향에 맞는 스팀 게임을 추천하고 보유 게임의 플레이 상태와 서재를
-              관리합니다.
+              취향에 맞는 스팀 게임을 추천하고 보유 게임의 플레이 상태와 서재를 관리합니다.
             </p>
           </div>
 
@@ -45,9 +44,7 @@
 
           <nav id="mainNav" class="main-nav" aria-label="주요 메뉴">
             <ul>
-              <li>
-                <a href="#recommend" aria-current="location">오늘의 추천</a>
-              </li>
+              <li><a href="#recommend" aria-current="location">오늘의 추천</a></li>
               <li><a href="#stats">서재 현황</a></li>
               <li><a href="#library">내 게임 서재</a></li>
               <li><a href="#add-game-section">게임 추가</a></li>
@@ -68,8 +65,7 @@
               <div class="about-text">
                 <h3>선호하는 장르와 플레이 시간을 선택하세요</h3>
                 <p>
-                  맞춤형 알고리즘이 당신의 취향과 여유 시간에 맞는 게임을 선별해
-                  드립니다.
+                  맞춤형 알고리즘이 당신의 취향과 여유 시간에 맞는 게임을 선별해 드립니다.
                 </p>
 
                 <form class="recommend-form">
@@ -85,11 +81,7 @@
                         <span>액션</span>
                       </label>
                       <label class="choice-card">
-                        <input
-                          type="checkbox"
-                          name="genre"
-                          value="simulation"
-                        />
+                        <input type="checkbox" name="genre" value="simulation" />
                         <span>시뮬레이션</span>
                       </label>
                     </div>
@@ -103,12 +95,7 @@
                         <span>30분 가볍게</span>
                       </label>
                       <label class="choice-card">
-                        <input
-                          type="radio"
-                          name="session"
-                          value="medium"
-                          checked
-                        />
+                        <input type="radio" name="session" value="medium" checked />
                         <span>1~2시간 집중</span>
                       </label>
                       <label class="choice-card">
@@ -118,19 +105,11 @@
                     </div>
                   </fieldset>
 
-                  <button type="submit" class="button button-primary">
-                    추천 게임 보기
-                  </button>
+                  <button type="submit" class="button button-primary">추천 게임 보기</button>
                 </form>
 
-                <p
-                  id="recommendResult"
-                  role="status"
-                  aria-live="polite"
-                  class="helper-status"
-                >
-                  원하는 장르와 세션 길이를 선택하고 추천 게임 보기를 눌러
-                  보세요.
+                <p id="recommendResult" role="status" aria-live="polite" class="helper-status">
+                  원하는 장르와 세션 길이를 선택하고 추천 게임 보기를 눌러 보세요.
                 </p>
               </div>
 
@@ -144,9 +123,7 @@
                     width="720"
                     height="480"
                   />
-                  <figcaption>
-                    취향 기반 추천과 서재 상태를 함께 관리하는 화면
-                  </figcaption>
+                  <figcaption>취향 기반 추천과 서재 상태를 함께 관리하는 화면</figcaption>
                 </figure>
               </aside>
             </div>
@@ -214,7 +191,7 @@
             </div>
           </section>
 
-          <!-- 3-2. 새 게임 서재 직접 추가 섹션 (13주차 임시 보관·복구 적용) -->
+          <!-- 3-2. 새 게임 서재 직접 추가 섹션 -->
           <section id="add-game-section" class="settings-panel">
             <h2>내 서재에 게임 직접 추가하기</h2>
             <p id="addGameMessage" aria-live="polite">
@@ -288,11 +265,7 @@
               </div>
 
               <div class="form-submit-row">
-                <button
-                  id="addGameButton"
-                  type="submit"
-                  class="button button-primary"
-                >
+                <button id="addGameButton" type="submit" class="button button-primary">
                   서재에 추가하기 →
                 </button>
                 <p id="submit-status" role="status" aria-live="polite"></p>
@@ -364,8 +337,8 @@
             >
               <h3>한눈에 보는 서재 관리</h3>
               <p>
-                보유 중인 방대한 게임과 플레이 상태(플레이 중, 완결 등)를
-                한곳에서 손쉽게 정리하고 파악할 수 있습니다.
+                보유 중인 방대한 게임과 플레이 상태(플레이 중, 완결 등)를 한곳에서
+                손쉽게 정리하고 파악할 수 있습니다.
               </p>
             </div>
 
@@ -392,20 +365,14 @@
               보내드립니다.
             </p>
             <form id="subscribeForm">
-              <label for="email" class="visually-hidden"
-                >알림 받을 이메일</label
-              >
+              <label for="email" class="visually-hidden">알림 받을 이메일</label>
               <input
                 type="email"
                 id="email"
                 name="email"
                 placeholder="name@example.com"
               />
-              <button
-                id="saveButton"
-                type="button"
-                class="button button-primary"
-              >
+              <button id="saveButton" type="button" class="button button-primary">
                 할인 알림 신청하기
               </button>
             </form>
@@ -417,12 +384,7 @@
 
             <div class="interaction-item">
               <h3>화면 테마</h3>
-              <button
-                id="themeButton"
-                type="button"
-                class="button button-secondary"
-                aria-pressed="false"
-              >
+              <button id="themeButton" type="button" class="button button-secondary" aria-pressed="false">
                 어두운 테마로 바꾸기
               </button>
             </div>
@@ -448,19 +410,10 @@
                 안내 확인 후 서비스를 시작할 수 있습니다.
               </p>
 
-              <button
-                id="startButton"
-                type="button"
-                class="button button-primary"
-                disabled
-              >
+              <button id="startButton" type="button" class="button button-primary" disabled>
                 서비스 시작하기
               </button>
-              <button
-                id="resetSettingsButton"
-                type="button"
-                class="button button-secondary"
-              >
+              <button id="resetSettingsButton" type="button" class="button button-secondary">
                 설정 초기화
               </button>
             </div>

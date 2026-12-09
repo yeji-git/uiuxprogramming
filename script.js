@@ -379,7 +379,7 @@ if (libraryList) {
 
 renderGames();
 
-// 4. 새 게임 직접 추가 + 13주차 sessionStorage 임시 보관·복구·초기화
+// 4. 새 게임 직접 추가 + 13주차 sessionStorage 임시 보관·복구·초기화 + 14주차 사용성 개선
 const addGameForm = document.querySelector("#addGameForm");
 const newGameTitleInput = document.querySelector("#newGameTitle");
 const titleField = document.querySelector("#title-field");
@@ -649,7 +649,18 @@ if (addGameForm) {
 
       games.unshift(newGame);
       clearDraft();
-      renderGames(`'${gameTitle}' 게임이 서재에 추가되었습니다.`);
+
+      // 14주차 사용성 개선: 등록 후 '플레이 중' 필터를 활성화해 새 카드를 즉시 표시
+      currentFilter = "playing";
+      filterButtons.forEach((button) => {
+        const selected = button.dataset.filter === "playing";
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+
+      renderGames(
+        `'${gameTitle}' 게임이 서재에 추가되었습니다. ('플레이 중' 목록 표시)`,
+      );
 
       setSubmitState(false, "");
       if (addGameMessage) {
